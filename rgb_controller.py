@@ -316,12 +316,14 @@ def main():
         # Find the addressable LED strip zone
         strip_zone_index = None
         for i, zone in enumerate(zones):
-            if len(zone.leds) == 38:  # This is the 38-LED light strip
+            if zone.name == "Aura Addressable 2":  # todo is there a better way?
                 strip_zone_index = i
                 break
 
         if strip_zone_index is not None:
             print(f"\nDemonstrating gradient effect on LED strip (zone {strip_zone_index})...")
+
+
 
             # Apply a rainbow gradient to the LED strip
             controller.apply_gradient_to_zone(
