@@ -329,10 +329,13 @@ def main():
             controller.apply_gradient_to_zone(
                 asus_device_index,
                 strip_zone_index,
-                (255, 0, 0),    # Start with red
-                (0, 0, 255)     # End with blue
+                
+                (200, 0, 128), # Start with purple
+                (255, 165, 0)  # End with orange
             )
             time.sleep(2)
+            
+            
 
             # Apply another gradient pattern
             controller.apply_gradient_to_zone(
