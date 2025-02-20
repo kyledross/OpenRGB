@@ -29,6 +29,7 @@ Example usage for addressable LED zones:
         (0, 0, 255)     # End color (blue)
     )
 """
+import random
 
 from openrgb import OpenRGBClient
 from openrgb.utils import RGBColor, DeviceType
@@ -268,14 +269,14 @@ class RGBController:
                 factor = i / steps
                 current_color = tuple(int(c * factor) for c in color)
                 self.set_color(current_color)
-                time.sleep(sleep_time)
+                # time.sleep(sleep_time)
 
             # Breathing down
             for i in range(steps, 0, -1):
                 factor = i / steps
                 current_color = tuple(int(c * factor) for c in color)
                 self.set_color(current_color)
-                time.sleep(sleep_time)
+                # time.sleep(sleep_time)
         except Exception as e:
             print(f"Error applying breathing effect: {str(e)}")
 
@@ -324,43 +325,23 @@ def main():
             print(f"\nDemonstrating gradient effect on LED strip (zone {strip_zone_index})...")
 
 
+        # Example usage of other effects
+        print("\nDemonstrating other effects:")
 
-            # Apply a rainbow gradient to the LED strip
-            controller.apply_gradient_to_zone(
-                asus_device_index,
-                strip_zone_index,
-                
-                (200, 0, 128), # Start with purple
-                (255, 165, 0)  # End with orange
-            )
-            time.sleep(2)
-            
-            
+        # Set solid red color
+        print("\nSetting solid red color...")
+        controller.set_color((255, 0, 0))
+        time.sleep(2)
 
-            # Apply another gradient pattern
-            controller.apply_gradient_to_zone(
-                asus_device_index,
-                strip_zone_index,
-                (0, 255, 0),    # Start with green
-                (255, 0, 255)   # End with purple
-            )
-            time.sleep(2)
+        # Apply breathing effect with blue color
+        print("\nApplying breathing effect with blue color...")
+        controller.apply_breathing_effect((0, 0, 255))
 
-    # Example usage of other effects
-    print("\nDemonstrating other effects:")
+        # Apply rainbow effect
+        print("\nApplying rainbow effect...")
+        controller.apply_rainbow_effect()
 
-    # Set solid red color
-    print("\nSetting solid red color...")
-    controller.set_color((255, 0, 0))
-    time.sleep(2)
 
-    # Apply breathing effect with blue color
-    print("\nApplying breathing effect with blue color...")
-    controller.apply_breathing_effect((0, 0, 255))
-
-    # Apply rainbow effect
-    print("\nApplying rainbow effect...")
-    controller.apply_rainbow_effect()
 
 if __name__ == "__main__":
     main()
