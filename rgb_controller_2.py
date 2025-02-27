@@ -1,81 +1,84 @@
 from openrgb import OpenRGBClient
-from openrgb.utils import RGBColor
-import time
+from openrgb.utils import RGBColor, DeviceType
 
+import logging
 
-def create_dithered_gradient(color1, color2, steps):
+# Ubuntu colors
+ubuntu_purple = RGBColor(109, 2, 65)
+ubuntu_orange = RGBColor(229, 25, 0)  # Hex #E95420
+red = RGBColor(255, 0, 0)
+
+def create_dithered_gradient(color1: RGBColor, color2: RGBColor, color3: RGBColor, steps):
     """
     Create a gradient where:
-    - The first 25% is purely color1.
-    - The last 25% is purely color2.
-    - The middle 50% is a gradient transition between color1 and color2.
-    Manage edge cases when steps < 4 by assigning LEDs directly to the two colors.
+    - The first 33% is purely color1.
+    - The last 33% is purely color3.
+    - The middle 34% is a gradient transition split evenly between color1 to color2 and color2 to color3.
+    Manage edge cases when steps < 4 by assigning LEDs directly to the three colors.
     """
     gradient = []
 
     if steps == 1:
         # Only 1 LED: Assign it color1
-        gradient = [RGBColor(*color1)]
+        gradient = [color1]
     elif steps == 2:
         # 2 LEDs: Assign 1 to color1 and 1 to color2
-        gradient = [RGBColor(*color1), RGBColor(*color2)]
+        gradient = [color1, color3]
     elif steps == 3:
-        # 3 LEDs: Gradual transition between colors
+        # 3 LEDs: Assign 1 to each color
         gradient = [
-            RGBColor(*color1),
-            RGBColor(
-                (color1[0] + color2[0]) // 2,
-                (color1[1] + color2[1]) // 2,
-                (color1[2] + color2[2]) // 2
-            ),
-            RGBColor(*color2)
+            color1,
+            color2,
+            color3
         ]
     else:
         # Default case: Generate a full gradient for steps >= 4
-        boundary_1 = steps // 4  # First 25%
-        boundary_2 = steps * 3 // 4  # Last 25%
+        boundary_1 = steps // 3  # First 33%
+        boundary_2 = steps * 2 // 3  # Last 33%
 
         for i in range(steps):
             if i < boundary_1:
-                # First 25%, purely color1 (purple)
-                r, g, b = color1
+                # First 33%, purely color1
+                r, g, b = color1.red, color1.green, color1.blue
             elif i >= boundary_2:
-                # Last 25%, purely color2 (orange)
-                r, g, b = color2
+                # Last 33%, purely color3
+                r, g, b = color3.red, color3.green, color3.blue
             else:
-                # Middle 50%, gradient transition
-                ratio = (i - boundary_1) / max((boundary_2 - boundary_1 - 1), 1)  # Avoid division by zero
-                r = int(color1[0] + (color2[0] - color1[0]) * ratio)
-                g = int(color1[1] + (color2[1] - color1[1]) * ratio)
-                b = int(color1[2] + (color2[2] - color1[2]) * ratio)
+                # Middle 34%, gradient transition
+                transition_half = (boundary_2 - boundary_1) // 2
+                if i < boundary_1 + transition_half:
+                    # First half of transition: color1 to color2
+                    ratio = (i - boundary_1) / max(transition_half, 1)
+                    r = int(color1.red + (color2.red - color1.red) * ratio)
+                    g = int(color1.green + (color2.green - color1.green) * ratio)
+                    b = int(color1.blue + (color2.blue - color1.blue) * ratio)
+                else:
+                    # Second half of transition: color2 to color3
+                    ratio = (i - (boundary_1 + transition_half)) / max(transition_half, 1)
+                    r = int(color2.red + (color3.red - color2.red) * ratio)
+                    g = int(color2.green + (color3.green - color2.green) * ratio)
+                    b = int(color2.blue + (color3.blue - color2.blue) * ratio)
 
             gradient.append(RGBColor(r, g, b))
 
     return gradient
 
+def set_my_colors(logger: logging.Logger = None):
+    client = OpenRGBClient()
 
-def main():
-    # Connect to OpenRGB
-    client = OpenRGBClient('localhost', 6742)
+    logging.info(f"OpenRGB Setter: Setting motherboard")
+    for i, motherboard in enumerate(client.get_devices_by_type(DeviceType.MOTHERBOARD)):
+        set_device_leds(motherboard)
 
-    # Ubuntu colors
-    ubuntu_purple = (109, 2, 65)
-    ubuntu_orange = (229, 25, 0)  # Hex #E95420
-
-    # Find the Asus motherboard
-    for device in client.devices:
-        # Look for the addressable LED strip
-        for zone in device.zones:
-            # light strip
-            num_leds = len(zone.leds)
-            print(f"Found addressable zone: {zone.name} with {num_leds} LEDs")
-
-            # Create the gradient
-            colors = create_dithered_gradient(ubuntu_purple, ubuntu_orange, num_leds)
-
-            # Set the colors
-            zone.set_colors(colors)
+    # Set colors for all DRAM devices
+    dram_devices = client.get_devices_by_type(DeviceType.DRAM)
+    for i, dram in enumerate(dram_devices):
+        logging.info(f"OpenRGB Setter: Setting DRAM{i}")
+        set_device_leds(dram)
 
 
-if __name__ == "__main__":
-    main()
+def set_device_leds(device):
+    device.set_mode(mode="Direct")
+    for zone in device.zones:
+        zone.set_colors(create_dithered_gradient(ubuntu_purple, red, ubuntu_orange, len(zone.leds)))
+
