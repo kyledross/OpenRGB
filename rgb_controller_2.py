@@ -46,6 +46,7 @@ def create_dithered_gradient(color1: RGBColor, color2: RGBColor, color3: RGBColo
             else:
                 # Middle 34%, gradient transition
                 transition_half = (boundary_2 - boundary_1) // 2
+                # noinspection DuplicatedCode
                 if i < boundary_1 + transition_half:
                     # First half of transition: color1 to color2
                     ratio = (i - boundary_1) / max(transition_half, 1)
@@ -63,7 +64,7 @@ def create_dithered_gradient(color1: RGBColor, color2: RGBColor, color3: RGBColo
 
     return gradient
 
-def set_my_colors(logger: logging.Logger = None):
+def set_my_colors():
     client = OpenRGBClient()
 
     logging.info(f"OpenRGB Setter: Setting motherboard")

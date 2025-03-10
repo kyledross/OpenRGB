@@ -33,7 +33,7 @@ def is_openrgb_running() -> bool:
     Check if OpenRGB is running on the system.
 
     :return: True if OpenRGB is running, False otherwise.
-    :rtype: bool
+    :rtype: Bool
     """
     import subprocess
     result = subprocess.run(['pgrep', 'openrgb'], stdout=subprocess.PIPE)
@@ -88,7 +88,7 @@ class SessionLockChecker:
     def check_session_lock_status(self):
         """
         Checks the status of the session lock.
-        If the session was locked, but is now unlocked,
+        If the session was locked but is now unlocked,
         the OpenRGB profile is applied.
 
         :return: None
@@ -103,7 +103,7 @@ class SessionLockChecker:
             log_info("Failed to call DBus method.")
             return
      
-        # Check if last check time is more than 1 minute ago
+        # Check if the last check time is more than 1 minute ago
         from datetime import datetime, timedelta
         
         # Convert last_check_time to datetime for comparison
@@ -111,10 +111,10 @@ class SessionLockChecker:
         current_time = datetime.now()
         
         if current_time - last_check_dt > timedelta(minutes=1):
-            # this means that this status check hasn't happened in more than a minute,
-            # despite the fact that we're checking every 5 seconds.  This implies the script was
-            # suspended, which suggests the computer might have been asleep, so set the profile now that
-            # it's awake, again
+            # This means that this status check hasn't happened in more than a minute,
+            # although we're checking every 5 seconds.
+            # This implies the script was suspended, which suggests the computer might have been asleep,
+            # so set the profile now that it's awake, again
             log_info("Forcing the profile to be set due to last check time being more than 1 minute ago.")
             self.set_openrgb_profile()
             self.last_check_time = DateTime(current_time.strftime("%Y%m%dT%H:%M:%S"))
