@@ -8,6 +8,10 @@ ubuntu_purple = RGBColor(109, 2, 65)
 ubuntu_orange = RGBColor(229, 25, 0)  # Hex #E95420
 red = RGBColor(255, 0, 0)
 
+# Fedora colors
+fedora_cyan = RGBColor(0, 180, 200)
+fedora_white = RGBColor(255, 255, 255)
+
 def create_dithered_gradient(color1: RGBColor, color2: RGBColor, color3: RGBColor, steps):
     """
     Create a gradient where:
@@ -81,5 +85,5 @@ def set_my_colors():
 def set_device_leds(device):
     device.set_mode(mode="Direct")
     for zone in device.zones:
-        zone.set_colors(create_dithered_gradient(ubuntu_purple, red, ubuntu_orange, len(zone.leds)))
+        zone.set_colors(create_dithered_gradient(fedora_cyan, fedora_white, fedora_cyan, len(zone.leds)))
 

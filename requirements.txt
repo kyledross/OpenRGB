@@ -1,2 +1,2 @@
-openrgb-python>=0.1.0
+openrgb-python>=0.3.3
 PyQt5
