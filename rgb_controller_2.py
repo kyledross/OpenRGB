@@ -86,5 +86,34 @@ def set_my_colors():
 def set_device_leds(device):
     device.set_mode(mode="Direct")
     for zone in device.zones:
-        zone.set_colors(create_dithered_gradient(fedora_cyan, fedora_white, fedora_cyan, len(zone.leds)))
+        # Check if running on Fedora or Ubuntu
+        try:
+            import distro
+            dist = distro.id().lower()
+        except ImportError:
+            # Fallback to reading directly from os-release file
+            try:
+                with open("/etc/os-release") as f:
+                    content = f.read().lower()
+                    if "fedora" in content:
+                        dist = "fedora"
+                    elif "ubuntu" in content:
+                        dist = "ubuntu"
+                    else:
+                        dist = "linux"
+            except:
+                dist = "linux"
 
+        if 'fedora' in dist:
+            set_fedora_colors(zone)
+        elif 'ubuntu' in dist:
+            set_ubuntu_colors(zone)
+        else:
+            blue = RGBColor(0, 0, 255)
+            zone.set_colors(create_dithered_gradient(blue, blue, blue, len(zone.leds)))
+
+def set_fedora_colors(zone):
+    zone.set_colors(create_dithered_gradient(fedora_cyan, fedora_white, fedora_cyan, len(zone.leds)))
+
+def set_ubuntu_colors(zone):
+    zone.set_colors(create_dithered_gradient(ubuntu_purple, red, ubuntu_orange, len(zone.leds)))
