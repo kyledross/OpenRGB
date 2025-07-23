@@ -10,7 +10,7 @@ red = RGBColor(255, 0, 0)
 
 # Fedora colors
 # https://www.schemecolor.com/fedora-linux-logo-colors.php
-fedora_cyan = RGBColor(11, 87, 164)
+fedora_cyan = RGBColor(5, 10, 180)
 fedora_white = RGBColor(255, 255, 255)
 
 def create_dithered_gradient(color1: RGBColor, color2: RGBColor, color3: RGBColor, steps):
