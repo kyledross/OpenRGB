@@ -68,8 +68,8 @@ class SessionLockChecker:
         self.elapsed_timer.start()
         log_info("Waiting for OpenRGB process to start...")
         self.wait_for_openrgb()
-        log_info("Waiting 30 seconds for OpenRGB to settle down...")
-        sleep(30)
+        log_info("Waiting 15 seconds for OpenRGB to settle down...")
+        sleep(15)
         self.set_openrgb_profile()
 
         self.was_locked = True
