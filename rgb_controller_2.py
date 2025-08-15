@@ -11,7 +11,11 @@ red = RGBColor(255, 0, 0)
 # Fedora colors
 # https://www.schemecolor.com/fedora-linux-logo-colors.php
 fedora_cyan = RGBColor(5, 10, 180)
-fedora_white = RGBColor(255, 255, 255)
+white = RGBColor(255, 255, 255)
+
+# Gnome colors
+gnome_green = RGBColor(46, 194, 126)
+gnome_blue = RGBColor(52, 132, 228)
 
 def create_dithered_gradient(color1: RGBColor, color2: RGBColor, color3: RGBColor, steps):
     """
@@ -105,15 +109,19 @@ def set_device_leds(device):
                 dist = "linux"
 
         if 'fedora' in dist:
-            set_fedora_colors(zone)
+            set_gnome_colors(zone)
+            # set_fedora_colors(zone)
         elif 'ubuntu' in dist:
             set_ubuntu_colors(zone)
         else:
             blue = RGBColor(0, 0, 255)
             zone.set_colors(create_dithered_gradient(blue, blue, blue, len(zone.leds)))
 
+def set_gnome_colors(zone):
+    zone.set_colors(create_dithered_gradient(gnome_green, white, gnome_blue, len(zone.leds)))
+
 def set_fedora_colors(zone):
-    zone.set_colors(create_dithered_gradient(fedora_cyan, fedora_white, fedora_cyan, len(zone.leds)))
+    zone.set_colors(create_dithered_gradient(fedora_cyan, white, fedora_cyan, len(zone.leds)))
 
 def set_ubuntu_colors(zone):
     zone.set_colors(create_dithered_gradient(ubuntu_purple, red, ubuntu_orange, len(zone.leds)))
