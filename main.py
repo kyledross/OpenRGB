@@ -37,7 +37,7 @@ def is_openrgb_running() -> bool:
     :rtype: Bool
     """
     import subprocess
-    result = subprocess.run(['pgrep', 'openrgb'], stdout=subprocess.PIPE)
+    result = subprocess.run(['pgrep', '-i', 'openrgb'], stdout=subprocess.PIPE)
     out: bool = result.returncode == 0
     if out:
         log_info("OpenRGB process found.")

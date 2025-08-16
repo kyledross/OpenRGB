@@ -109,8 +109,8 @@ def set_device_leds(device):
                 dist = "linux"
 
         if 'fedora' in dist:
-            set_gnome_colors(zone)
-            # set_fedora_colors(zone)
+            # set_gnome_colors(zone)
+            set_fedora_colors(zone)
         elif 'ubuntu' in dist:
             set_ubuntu_colors(zone)
         else:
