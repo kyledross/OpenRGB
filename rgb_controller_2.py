@@ -18,8 +18,8 @@ gnome_green = RGBColor(46, 194, 126)
 gnome_blue = RGBColor(52, 132, 228)
 
 # Gnome dot matrix wallpaper colors
-dot_matrix_purple = RGBColor(53, 62, 175)
-dot_matrix_red = RGBColor(215, 61, 49)
+dot_matrix_purple = RGBColor(33, 32, 195)
+dot_matrix_red = RGBColor(255, 20, 20)
 dot_matrix_yellow = RGBColor(217, 194, 35)
 
 def create_dithered_gradient(color1: RGBColor, color2: RGBColor, color3: RGBColor, steps):
