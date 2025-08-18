@@ -17,6 +17,11 @@ white = RGBColor(255, 255, 255)
 gnome_green = RGBColor(46, 194, 126)
 gnome_blue = RGBColor(52, 132, 228)
 
+# Gnome dot matrix wallpaper colors
+dot_matrix_purple = RGBColor(53, 62, 175)
+dot_matrix_red = RGBColor(215, 61, 49)
+dot_matrix_yellow = RGBColor(217, 194, 35)
+
 def create_dithered_gradient(color1: RGBColor, color2: RGBColor, color3: RGBColor, steps):
     """
     Create a gradient where:
@@ -110,7 +115,8 @@ def set_device_leds(device):
 
         if 'fedora' in dist:
             # set_gnome_colors(zone)
-            set_fedora_colors(zone)
+            # set_fedora_colors(zone)
+            set_dot_matrix_colors(zone)
         elif 'ubuntu' in dist:
             set_ubuntu_colors(zone)
         else:
@@ -125,3 +131,7 @@ def set_fedora_colors(zone):
 
 def set_ubuntu_colors(zone):
     zone.set_colors(create_dithered_gradient(ubuntu_purple, red, ubuntu_orange, len(zone.leds)))
+
+def set_dot_matrix_colors(zone):
+    zone.set_colors(create_dithered_gradient(dot_matrix_purple, dot_matrix_red, dot_matrix_yellow, len(zone.leds)))
+
