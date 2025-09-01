@@ -22,16 +22,54 @@ dot_matrix_purple = RGBColor(33, 32, 195)
 dot_matrix_red = RGBColor(255, 20, 20)
 dot_matrix_yellow = RGBColor(217, 194, 35)
 
-def create_dithered_gradient(color1: RGBColor, color2: RGBColor, color3: RGBColor, steps):
+def create_dithered_gradient(color1: RGBColor, color2: RGBColor, color3: RGBColor, steps, smooth: bool = True):
     """
-    Create a gradient where:
+    Create a gradient of length `steps` using three colors.
+
+    Default behavior (smooth=False):
     - The first 33% is purely color1.
     - The last 33% is purely color3.
-    - The middle 34% is a gradient transition split evenly between color1 to color2 and color2 to color3.
-    Manage edge cases when steps < 4 by assigning LEDs directly to the three colors.
+    - The middle 34% is a gradient transition split evenly between color1→color2 and color2→color3.
+    - Edge cases when steps < 4 are handled by assigning LEDs directly to the three colors.
+
+    Smooth behavior (smooth=True):
+    - Blend continuously across the entire range:
+      - From start to midpoint: color1→color2.
+      - From midpoint to end: color2→color3.
+    - Edge cases for very small `steps` still return a sensible result.
     """
     gradient = []
 
+    # Guard against non-positive steps
+    if steps <= 0:
+        return gradient
+
+    if smooth:
+        # Continuous blend across the entire length
+        if steps == 1:
+            return [color1]
+        if steps == 2:
+            return [color1, color3]
+        # For 3 or more, we create a piecewise linear blend with color2 at the midpoint
+        mid = (steps - 1) / 2.0  # midpoint index (can be .5)
+        for i in range(steps):
+            if i <= mid:
+                # Blend color1 -> color2
+                ratio = (i / max(mid, 1e-9))
+                r = int(color1.red + (color2.red - color1.red) * ratio)
+                g = int(color1.green + (color2.green - color1.green) * ratio)
+                b = int(color1.blue + (color2.blue - color1.blue) * ratio)
+            else:
+                # Blend color2 -> color3
+                denom = max((steps - 1) - mid, 1e-9)
+                ratio = (i - mid) / denom
+                r = int(color2.red + (color3.red - color2.red) * ratio)
+                g = int(color2.green + (color3.green - color2.green) * ratio)
+                b = int(color2.blue + (color3.blue - color2.blue) * ratio)
+            gradient.append(RGBColor(r, g, b))
+        return gradient
+
+    # Original dithered behavior
     if steps == 1:
         # Only 1 LED: Assign it color1
         gradient = [color1]
