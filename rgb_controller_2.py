@@ -2,6 +2,8 @@ from openrgb import OpenRGBClient
 from openrgb.utils import RGBColor, DeviceType
 
 import logging
+import time
+import socket
 
 # Ubuntu colors
 ubuntu_purple = RGBColor(109, 2, 65)
@@ -116,18 +118,63 @@ def create_dithered_gradient(color1: RGBColor, color2: RGBColor, color3: RGBColo
 
     return gradient
 
+def create_openrgb_client_with_retry(max_retries=5, initial_delay=1):
+    """
+    Create OpenRGB client with exponential backoff retry logic.
+    
+    :param max_retries: Maximum number of connection attempts
+    :param initial_delay: Initial delay between attempts in seconds
+    :return: OpenRGBClient instance or None if all attempts fail
+    """
+    for attempt in range(max_retries):
+        try:
+            logging.info(f"OpenRGB Setter: Attempting to connect to OpenRGB server (attempt {attempt + 1}/{max_retries})")
+            client = OpenRGBClient()
+            logging.info("OpenRGB Setter: Successfully connected to OpenRGB server")
+            return client
+        except (ConnectionRefusedError, socket.error, OSError) as e:
+            delay = initial_delay * (2 ** attempt)  # exponential backoff
+            logging.warning(f"OpenRGB Setter: Connection attempt {attempt + 1} failed: {e}")
+            if attempt < max_retries - 1:
+                logging.info(f"OpenRGB Setter: Retrying in {delay} seconds...")
+                time.sleep(delay)
+            else:
+                logging.error(f"OpenRGB Setter: Failed to connect after {max_retries} attempts")
+        except Exception as e:
+            logging.error(f"OpenRGB Setter: Unexpected error connecting to OpenRGB: {e}")
+            break
+    
+    return None
+
 def set_my_colors():
-    client = OpenRGBClient()
+    client = create_openrgb_client_with_retry()
+    
+    if client is None:
+        logging.error("OpenRGB Setter: Could not establish connection to OpenRGB server")
+        return False
+    
+    try:
+        logging.info(f"OpenRGB Setter: Setting motherboard")
+        for i, motherboard in enumerate(client.get_devices_by_type(DeviceType.MOTHERBOARD)):
+            set_device_leds(motherboard)
 
-    logging.info(f"OpenRGB Setter: Setting motherboard")
-    for i, motherboard in enumerate(client.get_devices_by_type(DeviceType.MOTHERBOARD)):
-        set_device_leds(motherboard)
-
-    # Set colors for all DRAM devices
-    dram_devices = client.get_devices_by_type(DeviceType.DRAM)
-    for i, dram in enumerate(dram_devices):
-        logging.info(f"OpenRGB Setter: Setting DRAM{i}")
-        set_device_leds(dram)
+        # Set colors for all DRAM devices
+        dram_devices = client.get_devices_by_type(DeviceType.DRAM)
+        for i, dram in enumerate(dram_devices):
+            logging.info(f"OpenRGB Setter: Setting DRAM{i}")
+            set_device_leds(dram)
+        
+        logging.info("OpenRGB Setter: Successfully set all device colors")
+        return True
+        
+    except Exception as e:
+        logging.error(f"OpenRGB Setter: Error setting device colors: {e}")
+        return False
+    finally:
+        try:
+            client.disconnect()
+        except Exception as e:
+            logging.warning(f"OpenRGB Setter: Error disconnecting client: {e}")
 
 
 def set_device_leds(device):
