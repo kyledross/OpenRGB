@@ -67,11 +67,16 @@ OpenRGB --startminimized --server --server-host localhost --server-port 6742
 
 ## Running the Application
 
+**Important**: This is a long-running daemon that monitors session state continuously. When starting manually (e.g., for testing or development), use detached/background mode to avoid blocking the terminal.
+
 ### Primary Usage
 
 ```bash
-# Using the virtual environment directly
+# Using the virtual environment directly (foreground)
 .venv/bin/python main.py
+
+# Run in background (detached mode)
+nohup .venv/bin/python main.py > /tmp/openrgb-setter.log 2>&1 &
 
 # Using the provided shell script
 ./start.sh
@@ -172,6 +177,17 @@ The `check_devices_available()` method ensures both motherboard and DRAM devices
 - Sets devices to "Direct" mode for full LED control
 - Applies gradients per zone, not per device
 - Uses zone LED count to determine gradient length
+
+### LED Strip Truncation
+
+The application implements device-specific LED truncation for certain hardware:
+
+- **38-LED Addressable Strip**: Automatically identified by device type (MOTHERBOARD), zone name ("Aura Addressable"), and LED count (38)
+- **Truncation Behavior**: Color gradient is applied to only 56% of the strip length (~21 LEDs), with remaining LEDs turned off (black)
+- **Device Identification**: Uses `identify_device_and_zone()` to match specific device/zone/LED count combinations
+- **Extensibility**: Additional devices can be configured for truncation by modifying `is_truncated_led_strip()`
+
+This feature is useful for LED strips where the full length shouldn't be illuminated but the gradient should still be visible on a portion of the strip.
 
 ### Error Handling
 

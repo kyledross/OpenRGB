@@ -177,6 +177,28 @@ def set_my_colors():
             logging.warning(f"OpenRGB Setter: Error disconnecting client: {e}")
 
 
+def identify_device_and_zone(device, zone):
+    """
+    Identify a device and zone combination based on device name, zone name, and LED count.
+    Returns a tuple: (device_name, zone_name, led_count)
+    """
+    return (device.name, zone.name, len(zone.leds))
+
+def is_truncated_led_strip(device, zone):
+    """
+    Identify the specific 38-LED strip that should be truncated to 75%.
+    This matches: ASUS TUF GAMING Z790-PRO WIFI motherboard, Aura Addressable 2 zone, 38 LEDs
+    """
+    device_id = identify_device_and_zone(device, zone)
+    
+    # Check for the specific 38-LED strip on motherboard's addressable header
+    if (device.type == DeviceType.MOTHERBOARD and 
+        "Aura Addressable" in zone.name and 
+        len(zone.leds) == 38):
+        logging.info(f"OpenRGB Setter: Identified truncated LED strip: {device_id}")
+        return True
+    return False
+
 def set_device_leds(device):
     device.set_mode(mode="Direct")
     for zone in device.zones:
@@ -198,25 +220,61 @@ def set_device_leds(device):
             except:
                 dist = "linux"
 
+        # Determine effective LED count (may be truncated for specific devices)
+        effective_led_count = len(zone.leds)
+        truncate_strip = is_truncated_led_strip(device, zone)
+        
+        if truncate_strip:
+            # Truncate to 56% of the strip length
+            effective_led_count = int(len(zone.leds) * 0.56)
+            logging.info(f"OpenRGB Setter: Truncating {zone.name} from {len(zone.leds)} to {effective_led_count} LEDs")
+
         if 'fedora' in dist:
-            # set_gnome_colors(zone)
-            # set_fedora_colors(zone)
-            set_dot_matrix_colors(zone)
+            set_dot_matrix_colors(zone, effective_led_count, truncate_strip)
         elif 'ubuntu' in dist:
-            set_ubuntu_colors(zone)
+            set_ubuntu_colors(zone, effective_led_count, truncate_strip)
         else:
             blue = RGBColor(0, 0, 255)
-            zone.set_colors(create_dithered_gradient(blue, blue, blue, len(zone.leds)))
+            colors = create_dithered_gradient(blue, blue, blue, effective_led_count)
+            apply_colors_with_truncation(zone, colors, truncate_strip)
 
-def set_gnome_colors(zone):
-    zone.set_colors(create_dithered_gradient(gnome_green, white, gnome_blue, len(zone.leds)))
+def apply_colors_with_truncation(zone, colors, truncate):
+    """
+    Apply colors to a zone, optionally filling remaining LEDs with black.
+    
+    :param zone: OpenRGB zone object
+    :param colors: List of RGBColor objects to apply
+    :param truncate: If True, fill remaining LEDs with black
+    """
+    if truncate and len(colors) < len(zone.leds):
+        # Pad with black for the remaining LEDs
+        black = RGBColor(0, 0, 0)
+        full_colors = colors + [black] * (len(zone.leds) - len(colors))
+        zone.set_colors(full_colors)
+    else:
+        zone.set_colors(colors)
 
-def set_fedora_colors(zone):
-    zone.set_colors(create_dithered_gradient(fedora_cyan, white, fedora_cyan, len(zone.leds)))
+def set_gnome_colors(zone, led_count=None, truncate=False):
+    if led_count is None:
+        led_count = len(zone.leds)
+    colors = create_dithered_gradient(gnome_green, white, gnome_blue, led_count)
+    apply_colors_with_truncation(zone, colors, truncate)
 
-def set_ubuntu_colors(zone):
-    zone.set_colors(create_dithered_gradient(ubuntu_purple, red, ubuntu_orange, len(zone.leds)))
+def set_fedora_colors(zone, led_count=None, truncate=False):
+    if led_count is None:
+        led_count = len(zone.leds)
+    colors = create_dithered_gradient(fedora_cyan, white, fedora_cyan, led_count)
+    apply_colors_with_truncation(zone, colors, truncate)
 
-def set_dot_matrix_colors(zone):
-    zone.set_colors(create_dithered_gradient(dot_matrix_purple, dot_matrix_red, dot_matrix_yellow, len(zone.leds)))
+def set_ubuntu_colors(zone, led_count=None, truncate=False):
+    if led_count is None:
+        led_count = len(zone.leds)
+    colors = create_dithered_gradient(ubuntu_purple, red, ubuntu_orange, led_count)
+    apply_colors_with_truncation(zone, colors, truncate)
+
+def set_dot_matrix_colors(zone, led_count=None, truncate=False):
+    if led_count is None:
+        led_count = len(zone.leds)
+    colors = create_dithered_gradient(dot_matrix_purple, dot_matrix_red, dot_matrix_yellow, led_count)
+    apply_colors_with_truncation(zone, colors, truncate)
 

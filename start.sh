@@ -1,2 +1,2 @@
 #!/bin/bash
-/home/kyle/PycharmProjects/OpenRGB/.venv/bin/python /home/kyle/PycharmProjects/OpenRGB/main.py
+/home/kyle/Projects/OpenRGB/.venv/bin/python /home/kyle/Projects/OpenRGB/main.py
