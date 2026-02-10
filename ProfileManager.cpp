@@ -370,6 +370,14 @@ bool ProfileManager::LoadDeviceFromListWithOptions
                         load_controller->colors[color_index] = temp_controller->colors[color_index];
                     }
                 }
+
+                /*---------------------------------------------------------*\
+                | Apply the loaded settings to the hardware                 |
+                | This ensures USB/HID devices get the settings even if     |
+                | they weren't fully initialized during detection           |
+                \*---------------------------------------------------------*/
+                load_controller->UpdateMode();
+                load_controller->SignalUpdate();
             }
 
             return(true);
