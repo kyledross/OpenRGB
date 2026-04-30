@@ -370,6 +370,11 @@ bool ProfileManager::LoadDeviceFromListWithOptions
                         load_controller->colors[color_index] = temp_controller->colors[color_index];
                     }
                 }
+                else
+                {
+                    std::string current_name = load_controller->GetName() + " @ " + load_controller->GetLocation();
+                    LOG_WARNING("[ProfileManager] Profile colors size mismatch for %s (profile=%zu, device=%zu)", current_name.c_str(), temp_controller->colors.size(), load_controller->colors.size());
+                }
 
                 /*---------------------------------------------------------*\
                 | Apply the loaded settings to the hardware                 |
@@ -377,7 +382,16 @@ bool ProfileManager::LoadDeviceFromListWithOptions
                 | they weren't fully initialized during detection           |
                 \*---------------------------------------------------------*/
                 load_controller->UpdateMode();
-                load_controller->SignalUpdate();
+
+                if((unsigned int)load_controller->active_mode < load_controller->modes.size()
+                && (load_controller->modes[load_controller->active_mode].color_mode == MODE_COLORS_PER_LED))
+                {
+                    load_controller->UpdateLEDs();
+                }
+                else
+                {
+                    load_controller->SignalUpdate();
+                }
             }
 
             return(true);
@@ -406,7 +420,7 @@ bool ProfileManager::LoadProfileWithOptions
     /*---------------------------------------------------------*\
     | Open input file in binary mode                            |
     \*---------------------------------------------------------*/
-    temp_controllers = LoadProfileToList(profile_name);
+    temp_controllers = LoadProfileToList(profile_name, (load_size && !load_settings));
 
     /*---------------------------------------------------------*\
     | Set up used flag vector                                   |

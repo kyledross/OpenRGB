@@ -10,6 +10,8 @@
 \*---------------------------------------------------------*/
 
 #include <cstring>
+#include <thread>
+#include <chrono>
 #include "AsusAuraUSBController.h"
 #include "LogManager.h"
 #include "StringUtils.h"
@@ -152,6 +154,9 @@ void AuraUSBController::SendDirect
     RGBColor*  colors
     )
 {
+    static const int retry_delays_ms[] = { 0, 50, 200, 500 };
+    static const unsigned int retry_delays_ms_count = sizeof(retry_delays_ms) / sizeof(retry_delays_ms[0]);
+
     unsigned char usb_buf[65];
     unsigned char offset         =      0x00;
     unsigned char sent_led_count =      LEDS_PER_PACKET;
@@ -163,11 +168,11 @@ void AuraUSBController::SendDirect
             sent_led_count = led_count - offset;
         }
 
-
         if(offset + sent_led_count == led_count)
         {
             apply = true;
         }
+
         /*-----------------------------------------------------*\
         | Zero out buffer                                       |
         \*-----------------------------------------------------*/
@@ -187,7 +192,6 @@ void AuraUSBController::SendDirect
         \*-----------------------------------------------------*/
         for(unsigned char led_idx = 0; led_idx < sent_led_count; led_idx++)
         {
-
             usb_buf[0x05 + (led_idx * 3)] = RGBGetRValue(colors[offset + led_idx]);
             usb_buf[0x06 + (led_idx * 3)] = RGBGetGValue(colors[offset + led_idx]);
             usb_buf[0x07 + (led_idx * 3)] = RGBGetBValue(colors[offset + led_idx]);
@@ -196,7 +200,30 @@ void AuraUSBController::SendDirect
         /*-----------------------------------------------------*\
         | Send packet                                           |
         \*-----------------------------------------------------*/
-        hid_write(dev, usb_buf, 65);
+        for(unsigned int retry_idx = 0; retry_idx < retry_delays_ms_count; retry_idx++)
+        {
+            if(retry_delays_ms[retry_idx] > 0)
+            {
+                std::this_thread::sleep_for(std::chrono::milliseconds(retry_delays_ms[retry_idx]));
+            }
+
+            int write_ret = hid_write(dev, usb_buf, 65);
+            if(write_ret >= 0)
+            {
+                break;
+            }
+
+            const wchar_t* write_err = hid_error(dev);
+            if(write_err != nullptr)
+            {
+                std::string write_err_str = StringUtils::wstring_to_string(write_err);
+                LOG_WARNING("[AuraUSBController] hid_write failed for direct packet (retry %u/%u): %s", retry_idx + 1, retry_delays_ms_count, write_err_str.c_str());
+            }
+            else
+            {
+                LOG_WARNING("[AuraUSBController] hid_write failed for direct packet (retry %u/%u)", retry_idx + 1, retry_delays_ms_count);
+            }
+        }
 
         offset += sent_led_count;
     }

@@ -295,39 +295,60 @@ def parse_and_modify_profile(input_path, output_path, target_zone_name, orange_c
                 
                 visible_leds = 27  # First 27 LEDs are visible
                 
-                # Within the visible portion:
-                orange_section = visible_leds // 2  # First half of visible
-                purple_section_start = visible_leds - (visible_leds // 6)  # Last 1/6 of visible
+                # Original correct layout:
+                # LEDs 0-12: Orange section (13 LEDs) - physical START
+                # LEDs 13-21: Gradient (9 LEDs) - middle transition
+                # LEDs 22-26: Purple section (5 LEDs) - physical END of visible
+                # LEDs 27-31: Hidden (black) - behind fan
                 
-                # Show first few colors for debugging
-                if zone_led_idx < 3:
-                    r = current_color & 0xFF
-                    g = (current_color >> 8) & 0xFF
-                    b = (current_color >> 16) & 0xFF
-                    print(f"    LED {color_idx} (zone LED {zone_led_idx}): current RGB({r}, {g}, {b}) = 0x{current_color:08X}")
+                orange_section = 13
+                purple_section_start = 22
+                
+                # Show all LED assignments for debugging
+                r_current = current_color & 0xFF
+                g_current = (current_color >> 8) & 0xFF
+                b_current = (current_color >> 16) & 0xFF
                 
                 if zone_led_idx >= visible_leds:
-                    # Hidden LEDs (last 1/4): black
+                    # LEDs 27-31: Hidden (black) - behind fan
                     new_color = 0x00000000  # Black: RGB(0, 0, 0)
                 elif zone_led_idx < orange_section:
-                    # First ~1/2 of visible: solid orange
+                    # LEDs 0-12: Solid orange (13 LEDs)
                     new_color = orange_color
                 elif zone_led_idx >= purple_section_start:
-                    # Last ~1/6 of visible: solid purple
+                    # LEDs 22-26: Solid purple (5 LEDs)
                     new_color = purple_color
                 else:
-                    # Middle ~1/3 of visible: gradient
+                    # LEDs 13-21: Gradient (9 LEDs) from orange to purple
                     gradient_start = orange_section
                     gradient_end = purple_section_start
                     gradient_position = zone_led_idx - gradient_start
                     gradient_length = gradient_end - gradient_start
                     fraction = gradient_position / (gradient_length - 1) if gradient_length > 1 else 0
                     
+                    # Apply power curve to make transition more visible
+                    # Power of 2.0 makes it transition much faster from orange
+                    fraction = fraction ** 2.0
+                    
                     # Use gamma-corrected RGB interpolation
                     new_color = interpolate_color_rgb(orange_color, purple_color, fraction)
                 
                 # Write new color
                 struct.pack_into('<I', controller_data, ptr, new_color)
+                
+                # Debug output for all LEDs
+                r_new = new_color & 0xFF
+                g_new = (new_color >> 8) & 0xFF
+                b_new = (new_color >> 16) & 0xFF
+                if zone_led_idx >= visible_leds:
+                    section = "HIDDEN"
+                elif zone_led_idx < orange_section:
+                    section = "ORANGE"
+                elif zone_led_idx >= purple_section_start:
+                    section = "PURPLE"
+                else:
+                    section = "GRADIENT"
+                print(f"    LED {zone_led_idx:2d}: {section:8s} RGB({r_new:3d}, {g_new:3d}, {b_new:3d})")
             # else: leave color unchanged
             ptr += 4
         

@@ -10,7 +10,46 @@
 \*---------------------------------------------------------*/
 
 #include <cstring>
+#include <thread>
+#include <chrono>
 #include "AsusAuraMainboardController.h"
+#include "StringUtils.h"
+#include "LogManager.h"
+
+using namespace std::chrono_literals;
+
+static int AuraHidWriteWithRetry(hid_device* dev, const unsigned char* usb_buf, unsigned int usb_buf_size, const char* context)
+{
+    static const int retry_delays_ms[] = { 0, 50, 200, 500 };
+    static const unsigned int retry_delays_ms_count = sizeof(retry_delays_ms) / sizeof(retry_delays_ms[0]);
+
+    for(unsigned int retry_idx = 0; retry_idx < retry_delays_ms_count; retry_idx++)
+    {
+        if(retry_delays_ms[retry_idx] > 0)
+        {
+            std::this_thread::sleep_for(std::chrono::milliseconds(retry_delays_ms[retry_idx]));
+        }
+
+        int ret = hid_write(dev, usb_buf, usb_buf_size);
+        if(ret >= 0)
+        {
+            return ret;
+        }
+
+        const wchar_t* write_err = hid_error(dev);
+        if(write_err != nullptr)
+        {
+            std::string write_err_str = StringUtils::wstring_to_string(write_err);
+            LOG_WARNING("[AuraMainboardController] hid_write failed (%s) (retry %u/%u): %s", context, retry_idx + 1, retry_delays_ms_count, write_err_str.c_str());
+        }
+        else
+        {
+            LOG_WARNING("[AuraMainboardController] hid_write failed (%s) (retry %u/%u)", context, retry_idx + 1, retry_delays_ms_count);
+        }
+    }
+
+    return -1;
+}
 
 AuraMainboardController::AuraMainboardController(hid_device* dev_handle, const char* path, std::string dev_name) : AuraUSBController(dev_handle, path, dev_name), mode(AURA_MODE_DIRECT)
 {
@@ -70,7 +109,7 @@ void AuraMainboardController::SetGen1()
     /*-----------------------------------------------------*\
     | Send packet                                           |
     \*-----------------------------------------------------*/
-    hid_write(dev, usb_buf, 65);
+    AuraHidWriteWithRetry(dev, usb_buf, 65, "SetGen1");
 }
 
 void AuraMainboardController::SetChannelLEDs(unsigned char channel, RGBColor * colors, unsigned int num_colors)
@@ -172,7 +211,7 @@ void AuraMainboardController::SendEffect
     /*-----------------------------------------------------*\
     | Send packet                                           |
     \*-----------------------------------------------------*/
-    hid_write(dev, usb_buf, 65);
+    AuraHidWriteWithRetry(dev, usb_buf, 65, "SendEffect");
 }
 
 void AuraMainboardController::SendColor
@@ -209,7 +248,7 @@ void AuraMainboardController::SendColor
     /*-----------------------------------------------------*\
     | Send packet                                           |
     \*-----------------------------------------------------*/
-    hid_write(dev, usb_buf, 65);
+    AuraHidWriteWithRetry(dev, usb_buf, 65, "SendColor");
 }
 
 void AuraMainboardController::SendCommit()
@@ -231,5 +270,5 @@ void AuraMainboardController::SendCommit()
     /*-----------------------------------------------------*\
     | Send packet                                           |
     \*-----------------------------------------------------*/
-    hid_write(dev, usb_buf, 65);
+    AuraHidWriteWithRetry(dev, usb_buf, 65, "SendCommit");
 }

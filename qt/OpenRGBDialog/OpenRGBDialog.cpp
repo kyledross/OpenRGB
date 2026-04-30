@@ -1225,11 +1225,43 @@ void OpenRGBDialog::OnSuspend()
 
 void OpenRGBDialog::OnResume()
 {
+    plugin_manager->LoadPlugins();
+
+    ProfileManager* profile_manager = ResourceManager::get()->GetProfileManager();
+    if(profile_manager != NULL)
+    {
+        LOG_INFO("[OpenRGBDialog] Loading size profile (sizes.ors)");
+        profile_manager->LoadSizeFromProfile("sizes");
+    }
+
     if(SelectConfigProfile("resume_profile"))
     {
+        int resume_profile_index = ui->ProfileBox->currentIndex();
+
+        LOG_INFO("[OpenRGBDialog] Applying resume profile");
         on_ButtonLoadProfile_clicked();
+
+        /*-----------------------------------------------------*\
+        | Some devices are not ready immediately after resume.  |
+        | Re-apply the profile a couple of times with a small   |
+        | delay to improve reliability.                         |
+        \*-----------------------------------------------------*/
+        static const int resume_profile_retry_delays_ms[] = { 2000, 8000, 20000 };
+        static const unsigned int resume_profile_retry_delays_ms_count = sizeof(resume_profile_retry_delays_ms) / sizeof(resume_profile_retry_delays_ms[0]);
+
+        for(unsigned int retry_idx = 0; retry_idx < resume_profile_retry_delays_ms_count; retry_idx++)
+        {
+            unsigned int retry_idx_copy = retry_idx;
+            QTimer::singleShot(resume_profile_retry_delays_ms[retry_idx], this, [this, resume_profile_index, retry_idx_copy]()
+            {
+                if(ui->ProfileBox->currentIndex() == resume_profile_index)
+                {
+                    LOG_INFO("[OpenRGBDialog] Re-applying resume profile (retry %u)", retry_idx_copy + 1);
+                    on_ButtonLoadProfile_clicked();
+                }
+            });
+        }
     }
-    plugin_manager->LoadPlugins();
 }
 
 void OpenRGBDialog::on_Exit()
@@ -1329,6 +1361,17 @@ void OpenRGBDialog::onDetectionStarted()
 void OpenRGBDialog::onDetectionEnded()
 {
     /*-----------------------------------------------------*\
+    | Load sizes profile before performing zone checks and   |
+    | before any autoloaded profile is applied.              |
+    \*-----------------------------------------------------*/
+    ProfileManager* profile_manager = ResourceManager::get()->GetProfileManager();
+    if(profile_manager != NULL)
+    {
+        LOG_INFO("[OpenRGBDialog] Loading size profile (sizes.ors)");
+        profile_manager->LoadSizeFromProfile("sizes");
+    }
+
+    /*-----------------------------------------------------*\
     | Detect unconfigured zones and prompt for resizing     |
     \*-----------------------------------------------------*/
     OpenRGBZonesBulkResizer::RunChecks(this);
@@ -1342,6 +1385,29 @@ void OpenRGBDialog::onDetectionEnded()
         plugin_manager->ScanAndLoadPlugins();
         plugins_loaded = true;
         PluginsPage->RefreshList();
+
+        /*-------------------------------------------------*\
+        | Check AutoStart settings and load profile if      |
+        | setprofile is enabled (ONLY on first detection)   |
+        \*-------------------------------------------------*/
+        json autostart_settings = ResourceManager::get()->GetSettingsManager()->GetSettings("AutoStart");
+        if(autostart_settings.contains("setprofile") && autostart_settings["setprofile"] &&
+           autostart_settings.contains("profile") && autostart_settings["profile"] != "")
+        {
+            std::string profile_name = autostart_settings["profile"];
+            ProfileManager* profile_manager = ResourceManager::get()->GetProfileManager();
+            if(profile_manager != NULL)
+            {
+                if(profile_manager->LoadProfile(profile_name))
+                {
+                    for(int device = 0; device < ui->DevicesTabBar->count(); device++)
+                    {
+                        qobject_cast<OpenRGBDevicePage *>(ui->DevicesTabBar->widget(device))->UpdateDevice();
+                    }
+                    ui->ProfileBox->setCurrentIndex(ui->ProfileBox->findText(QString::fromStdString(profile_name)));
+                }
+            }
+        }
     }
 
     if(device_view_showing)
